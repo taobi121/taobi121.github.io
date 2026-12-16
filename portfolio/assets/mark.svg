@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -25 50 50"><g transform="rotate(-13)" fill="#131119"><g id="p"><rect x="-7.5" y="-24" width="15" height="48" rx="7.5"/></g><use href="#p" transform="rotate(60)"/><use href="#p" transform="rotate(-60)"/><g fill="#fff"><ellipse cx="-3.7" rx="1.7" ry="4"/><ellipse cx="3.7" rx="1.7" ry="4"/></g></g></svg>

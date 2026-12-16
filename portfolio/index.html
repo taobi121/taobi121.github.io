@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102760">
+<title>Tizzybi 的星轨特快 · 个人作品集</title>
+<meta name="description" content="坐上星轨特快，浏览 Tizzybi 的六件产品设计、数据分析和 AI 研究作品。">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="i-star" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1Q21 0 22 3L27 14 39 16Q40 17 38 19L29 27 31 38Q31 40 28 39L20 34 10 39Q8 40 8 37L10 26 1 18Q0 16 2 15L14 13Z"/></symbol>
+<symbol id="i-glow" viewBox="0 0 40 40"><path fill="currentColor" d="M20 0Q21 18 40 20Q22 22 20 40Q18 22 0 20Q18 18 20 0"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M16 16l5 5M7 10h6m-3-3v6"/></g></symbol>
+<symbol id="i-train" viewBox="0 0 44 44"><g stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="4" width="32" height="31" rx="8"/><path d="M6 22H38M13 35l-5 6m23-6 5 6M13 39h18M14 10h16M22 10v12"/><circle cx="14" cy="28.5" r="1" fill="currentColor"/><circle cx="30" cy="28.5" r="1" fill="currentColor"/></g></symbol>
+<symbol id="i-ticket" viewBox="0 0 40 32"><path d="M5 3H35Q38 3 38 6V12A4 4 0 0 0 38 20V26Q38 29 35 29H5Q2 29 2 26V20A4 4 0 0 0 2 12V6Q2 3 5 3Z" fill="currentColor"/><path d="M28 4v25" stroke="#202443" stroke-width="1.8" stroke-dasharray="3 2"/><path fill="#202443" d="m16 7 2.6 5.6 6.4 1-4.6 4.4 1.1 6.2-5.5-3-5.5 3 1.1-6.2L7 13.6l6.4-1Z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4v15q5-1 10 1 5-2 10-1V4q-6 0-10 2v14" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.9"/></symbol>
+</defs>
+</svg>
+<header class="mast">
+<div class="profile"><div><b>Tizzybi</b> 闭涛</div>
+<div><span>本科 <strong>华中师范大学信息管理学院</strong> · 信息管理与信息系统专业</span>
+<span>推免至 <strong>南京大学信息管理学院</strong> · 图书情报专业</span></div></div>
+<button class="brand" data-go="0" aria-label="返回始发站"><svg><use href="#i-train"/></svg><span><small>星轨特快</small><b></b></span></button>
+<div class="tools">
+<nav class="pass" aria-label="沿途集星，点选前往对应站点"></nav>
+<button class="music round" aria-label="开启交互音效" aria-pressed="false" data-hint="音效"><i></i><i></i><i></i><i></i><i></i></button>
+<button class="directory" data-menu aria-label="作品目录" aria-haspopup="dialog"><svg><use href="#i-menu"/></svg><span>作品目录</span></button>
+</div>
+</header>
+<nav class="contact-bar" aria-label="联系闭涛"></nav>
+<nav id="line" aria-label="沿途站点"></nav>
+<main id="ride" tabindex="-1" aria-label="作品旅程"></main>
+<nav class="floor" aria-label="翻页">
+<button class="step back" aria-label="上一站"><svg><use href="#i-arrow"/></svg></button>
+<button class="forward"><span class="step-info"></span><span class="step"><svg><use href="#i-arrow"/></svg></span></button>
+</nav>
+<div class="notice" aria-live="polite"></div>
+<dialog id="lounge" aria-labelledby="lounge-title">
+<header><h2 id="lounge-title"></h2><button class="round" data-close aria-label="关闭窗口"><svg><use href="#i-close"/></svg></button></header>
+<div class="counter"></div>
+</dialog>
+<dialog id="map" aria-labelledby="map-title">
+ <div class="map-top"><div><small>STAR EXPRESS  /  2026</small><h2 id="map-title">星轨特快线路图</h2></div><button class="round" data-close aria-label="关闭目录"><svg><use href="#i-close"/></svg></button></div>
+ <div class="map-list"></div>
+</dialog>
+<dialog id="reader" aria-labelledby="case-title">
+ <header class="reading"><button data-close class="return"><svg><use href="#i-arrow"/></svg>返回展览</button><strong id="reading-name"></strong><button class="change" data-menu><svg><use href="#i-menu"/></svg>切换作品</button></header>
+ <div class="page"></div>
+</dialog>
+<dialog id="viewer" aria-label="图片解读">
+ <header class="view-top"><span id="count"></span><button class="round" data-close aria-label="关闭大图"><svg><use href="#i-close"/></svg></button></header>
+ <div class="plate"><button aria-label="切换图片缩放" data-hint="缩放"><img alt=""></button></div>
+ <div class="view-bottom"><button class="round prev" aria-label="上一张"><svg><use href="#i-arrow"/></svg></button><div id="view-note" aria-live="polite"></div><button class="round next" aria-label="下一张"><svg><use href="#i-arrow"/></svg></button></div>
+</dialog>
+<script src="projects.js"></script>
+<script src="guide.js"></script>
+<script src="scenes.js"></script>
+<script src="studio.js"></script>
+</body></html>
