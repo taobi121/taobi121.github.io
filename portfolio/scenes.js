@@ -4,7 +4,19 @@ const no=n=>String(n).padStart(2,'0');
 const icon=name=>`<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const asset=f=>globalThis.folioMedia?.[f]||'assets/'+f;
 const photo=(i,f)=>asset(projects[i].id+'-'+f+'.webp');
-const img=(i,f,cls='')=>`<img class="${cls}" draggable="false" data-file="${f}" src="${photo(i,f)}" alt="${projects[i].gallery.find(([id])=>id===f)?.[1]||''}">`;
+const sizeMode=matchMedia('(max-aspect-ratio: 3/4)');
+const lightScreen=matchMedia('(max-width: 850px), (max-height: 530px)');
+const backdrop=n=>n===0||n===7?'sky':'stop'+n;
+const artURL=key=>asset(key+((key==='sky'||key.startsWith('stop')?sizeMode:lightScreen).matches?'-mobile':'-wide')+'.webp');
+const thumb=key=>artPreview[key]||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+function img(i,f,use='card'){
+ const key=projects[i].id+'-'+f, [w,h]=figureSizes[key];
+ const alt=projects[i].gallery.find(([id])=>id===f)?.[1]||'';
+ const base=`draggable="false" data-file="${f}" decoding="async" alt="${alt}"`;
+ if(use==='thumb')return `<img ${base} loading="lazy" fetchpriority="low" src="${asset(key+'-thumb.webp')}">`;
+ if(use==='detail')return `<img ${base} data-detail="${key}" width="${w}" height="${h}" style="--w:${w}px;--ratio:${w/h}" src="${thumb(key)}">`;
+ return `<img ${base} data-artwork="${key}" src="${thumb(key)}">`;
+}
 const stops=[
  {label:'大学计',head:'UniPlan',sub:'大学计 · 校园日程助手',mark:'产品设计',lead:'一条奖学金通知，怎样才能不被群聊淹没？我把读通知和加日程放在了一起。',cta:'查看设计过程',modes:['官方通知','智能提取','日程安排'],frames:['18-0','23-1','21-0']},
  {label:'虚实交锋',head:'虚实交锋',sub:'真人与数字人直播分析',mark:'数据分析',lead:'同样是直播卖货，观众在两个直播间里聊的却很不一样。我从 5,946 条弹幕开始找答案。',cta:'查看分析过程',modes:['信息需求','情感态度','群体狂欢'],frames:['16-1','16-1','16-1']},
@@ -38,7 +50,7 @@ function home(){
  return `<section class="scene home" data-n="0" aria-label="始发站">
  <div class="sky"></div>${particles(0)}
  <div class="meteors" aria-hidden="true"><i></i><i></i><i></i></div>
- <div class="engine"><div class="moving">${rails()}<button class="train" data-go="1" data-hint="出发" aria-label="乘车前往第一站"><img draggable="false" alt="小花列车长驾驶的星轨特快" src="${asset('train.webp')}"><i></i><i></i><i></i></button></div></div>
+ <div class="engine"><div class="moving">${rails()}<button class="train" data-go="1" data-hint="出发" aria-label="乘车前往第一站"><img draggable="false" alt="小花列车长驾驶的星轨特快" data-artwork="train" src="${thumb('train')}"><i></i><i></i><i></i></button></div></div>
  <div class="welcome"><div class="welcome-mark">
  <div class="edition">${icon('ticket')} 星轨特快 <i></i> 个人作品集</div>
  <h1 class="slogan">让好奇心<span>一路生花<em>!</em></span></h1>
@@ -67,7 +79,7 @@ function preview(i,k){
    </span><span class="medal">三创赛 · 全国一等奖</span><span class="float-like like2">♥</span>`;
  }
  case 2:return `<span class="gallery-frame"><span class="medal">三创赛 · 校级一等奖</span><span class="wood"><span class="pane">${img(i,f)}</span></span><i></i><i></i></span>`;
- case 3:return `<span class="movie"><span class="film"></span><span class="slate"><span class="clap"></span><span class="take">SCENE 0${k+1} <b>台词分析</b></span>${img(i,f)}<span class="shap">红色片段推高了模型的热门判断</span></span></span>`;
+ case 3:return `<span class="movie"><span class="film"><img data-artwork="report-2-1" decoding="async" src="${thumb('report-2-1')}" alt=""></span><span class="slate"><span class="clap"></span><span class="take">SCENE 0${k+1} <b>台词分析</b></span>${img(i,f)}<span class="shap">红色片段推高了模型的热门判断</span></span></span>`;
  case 4:return `<span class="observatory"><span class="ring"></span><span class="orbit"></span><span class="planet p${k}"><span></span></span>
    <span class="constellation"><small>学科聚类示意</small><b>${groups[k][0]}</b>${groups[k].slice(1).map(x=>`<span>${icon('glow')}${x}</span>`).join('')}</span></span>`;
  case 5:return `<span class="journal"><span class="bookmark"></span>
@@ -77,7 +89,7 @@ function preview(i,k){
 }
 function scene(s,i){
  const p=projects[i];
- return `<section class="scene stop ${p.id}" aria-label="${p.title}" data-n="${i+1}" style="--bg: ${i<3?'var(--atlas1)':'var(--atlas2)'};--offset:${i%3*50}%">
+ return `<section class="scene stop ${p.id}" aria-label="${p.title}" data-n="${i+1}">
  <div class="sky"></div><div class="wash"></div>${particles(i+1)}
  <div class="station">
  <div class="copy">
@@ -104,6 +116,6 @@ function finale(){
  <button class="host" aria-label="点击小花列车长，了解求职信息" data-talk>
  <span class="bubble">想问我什么？点这儿！</span>
  <span class="halo" aria-hidden="true"></span>
- <img src="${asset('conductor.webp')}" draggable="false" alt="始发站的小花列车长拿着星星车票，向你招手">
+ <img data-artwork="conductor" src="${thumb('conductor')}" draggable="false" alt="始发站的小花列车长拿着星星车票，向你招手">
  </button></div></section>`
 }

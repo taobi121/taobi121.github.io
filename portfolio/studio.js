@@ -7,6 +7,101 @@ const chosen=Array(6).fill(0),music=$('.music');
 let index=-1,caseId=-1,pic=0,items=[],audio,toastTimer,scrollLock=0,accum=0,lastWheel=0,changing=false;
 ride.innerHTML=home()+stops.map(scene).join('')+finale();
 const slides=$$('.scene');
+// Start the selected scene first. Only warm one adjacent scene after its images decode.
+const posters=slides.map((s,i)=>{
+ const sky=$('.sky',s);
+ sky.style.setProperty('--art','url("'+thumb(backdrop(i))+'")');
+ return sky;
+});
+const transfers=new Map();
+function fetchArt(src,priority){
+ const inflight=transfers.get(src);
+ if(inflight){
+  if(priority==='high')inflight.image.fetchPriority='high';
+  return inflight.ready;
+ }
+ const image=new Image();
+ image.decoding='async';image.fetchPriority=priority;
+ const ready=new Promise(resolve=>{
+  image.onload=async()=>{try{await image.decode()}catch{} resolve(true)};
+  image.onerror=()=>resolve(false);
+ }).finally(()=>transfers.delete(src));
+ transfers.set(src,{image,ready});image.src=src;
+ return ready;
+}
+const targets=new WeakMap();
+function swap(node,src,priority,fallback){
+ targets.set(node,src);
+ if(node.getAttribute('src')===src)return Promise.resolve();
+ return fetchArt(src,priority).then(ok=>{
+  if(targets.get(node)!==src||!node.isConnected)return;
+  if(ok){
+   if(node.tagName==='IMG'){
+    node.src=src;
+    if(node.hasAttribute('data-detail'))node.classList.add('loaded');
+   }else node.style.setProperty('--art','url("'+src+'")');
+  }else if(fallback&&fallback!==src){
+   return swap(node,fallback,priority);
+  }else{
+   targets.delete(node);
+   if(node.hasAttribute('data-detail')){
+    node.classList.add('loaded');
+    node.src=src;
+   }
+  }
+ });
+}
+function artworkURL(key){
+ if(key==='train'||key==='conductor')return artURL(key);
+ const [, ,reading,tile]=figureSizes[key];
+ return asset(key+(lightScreen.matches?tile:reading)+'.webp');
+}
+
+function loadStation(n,priority='high'){
+ const station=slides[n],sky=posters[n],bg=artURL(backdrop(n));
+ const tasks=[];
+ if(targets.get(sky)!==bg||transfers.has(bg))tasks.push(swap(sky,bg,priority));
+ for(const im of $$('img[data-artwork]',station)){
+  const key=im.dataset.artwork;
+  tasks.push(swap(im,artworkURL(key),priority,asset(key+'.webp')));
+ }
+ return Promise.all(tasks);
+}
+let warmTimer;
+function focusStation(n){
+ clearTimeout(warmTimer);
+ loadStation(n).then(()=>{
+  if(index!==n||!slides[n+1]||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
+  warmTimer=setTimeout(()=>{
+   if(n===index&&!overlay()&&!document.hidden)loadStation(n+1,'low');
+  },550);
+ });
+}
+window.addEventListener('online',()=>{if(index>=0)focusStation(index)});
+for(const media of [sizeMode,lightScreen])media.addEventListener('change',()=>{
+ if(index>=0)focusStation(index);
+});
+// Chart boxes keep the same dimensions before and after decoding. Thumbnails in the
+// desktop index never pull the original-size charts into the phone's download queue.
+function showFigure(im){
+ const key=im.dataset.detail;
+ const variant=lightScreen.matches?figureSizes[key][2]:'';
+ return swap(im,asset(key+variant+'.webp'),'auto',asset(key+'.webp'));
+}
+const figures='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting&&e.target.isConnected&&reader.open){
+  figures.unobserve(e.target);
+  showFigure(e.target);
+ }
+},{root:page,rootMargin:'420px 0px'}):null;
+function watchFigures(){
+ figures?.disconnect();
+ for(const im of $$('img[data-detail]',page)){
+  if(figures)figures.observe(im);
+  else showFigure(im);
+ }
+}
+
 // Stamps belong to the trip, never to the current scroll position.
 const stampBook=$('.pass'),seen=new Set(),ticketKey='tizzybi:express:'+location.pathname;
 stampBook.innerHTML='<span>沿途集星</span>'+stops.map((s,i)=>`<button data-go="${i+1}" title="${names[i+1]}" aria-label="${names[i+1]}，未集星"><b>${no(i+1)}</b>${icon('star')}</button>`).join('');
@@ -58,6 +153,7 @@ function activate(n){
  if(index===n)return;
  const old=index;
  index=n;
+ focusStation(n);
  slides.forEach((s,i)=>{
   s.classList.toggle('here',n===i);
   if(n===i)s.classList.add('arrived');
@@ -94,6 +190,7 @@ function update(){
   neighbor?.classList.remove('approaching');
   neighbor=adjacent;
   neighbor?.classList.add('approaching','arrived');
+  if(neighbor)loadStation(+neighbor.dataset.n);
  }
  if(!reduce.matches||settled)marker.style.transform='translate3d(0,calc(var(--railgap) * '+v.toFixed(4)+'),0)';
  if(index!==n)activate(n);
@@ -108,6 +205,7 @@ function go(n,instant=false){
  n=Math.max(0,Math.min(slides.length-1,n));
  const snap=instant||Math.abs(ride.scrollTop/span-n)>1.04||reduce.matches;
  goal=n;
+ if(!snap&&n!==index)loadStation(n);
  ride.scrollTo({top:span*n,behavior:snap?'instant':'smooth'});
  if(snap||Math.abs(ride.scrollTop-span*n)<1)update();
 }
@@ -147,6 +245,7 @@ function changePreview(i,k){
  if(chosen[i]===k)return;
  chosen[i]=k;
  button.innerHTML=preview(i,k);
+ loadStation(i+1);
  $$('.modes button',node).forEach((b,j)=>b.setAttribute('aria-pressed',String(k===j)));
  if(!reduce.matches)button.animate([{transform:'scale(.95) translateY(6px)',opacity:.5},{transform:'none',opacity:1}],{duration:430,easing:'cubic-bezier(.18,.89,.23,1)'});
  ping(k+1);
@@ -164,7 +263,7 @@ function read(i,focusFigures=false){
  const next=i+2;
  page.innerHTML=`<div class="record">
  <aside>
- <div class="postcard" style="--view:var(--atlas${i<3?1:2});--offset:${i%3*50}%">
+ <div class="postcard" style="--view:url('${artURL(backdrop(i+1))}')">
  <div class="kicker">${icon('ticket')} ${no(i+1)}　${stations[i+1]}　/　${p.label}</div>
  <h2 id="case-title">${p.title}</h2>
  </div><div class="stub">
@@ -177,7 +276,7 @@ function read(i,focusFigures=false){
  <strong>图解索引 <small>点击跳到对应解读</small></strong>
  ${items.map((key,k)=>{
    const caption=p.gallery.find(g=>g[0]===key)[1];
-   return `<button data-location="${k}" title="${caption}" aria-label="跳到图 ${k+1} ${caption}">${img(i,key)}<span>${no(k+1)}</span></button>`;
+   return `<button data-location="${k}" title="${caption}" aria-label="跳到图 ${k+1} ${caption}">${img(i,key,'thumb')}<span>${no(k+1)}</span></button>`;
  }).join('')}
  </nav>
  </aside>
@@ -191,12 +290,13 @@ function read(i,focusFigures=false){
  const entry=notes[p.id][key],num=items.indexOf(key);
  const caption=p.gallery.find(item=>item[0]===key)[1];
  return `<figure><div class="fig-title"><strong>FIG. ${no(num+1)}</strong>${caption}</div>
- <button class="illustration" data-pic="${num}" aria-label="放大${caption}" data-hint="放大">${img(i,key)}<i>${icon('zoom')}</i></button>
+ <button class="illustration" data-pic="${num}" aria-label="放大${caption}" data-hint="放大">${img(i,key,'detail')}<i>${icon('zoom')}</i></button>
  <figcaption><h4>${entry[0]}</h4>${legend(i,entry)}</figcaption></figure>`;
  }).join('')}</section>`).join('')}
  <button class="next-case" data-go="${next}"><small>下一站<br>${stations[next]}</small><b>${projects[next-1]?.title??"和闭涛聊聊"}</b>${icon('arrow')}</button></article></div>`;
  chapter=-1;page.scrollTop=0;
  if(focusFigures)jumpChapter(1,true);
+ watchFigures();
  trackChapter();remember(p.id+'/case');ping(i+1);
  $('.return').focus({preventScroll:true});
 }
@@ -228,7 +328,16 @@ function showPhoto(n){
  const key=items[pic],entry=notes[p.id][key];
  const label=p.gallery.find(g=>g[0]===key)[1];
  const plate=$('.plate');plate.classList.remove('zoomed');
- const target=$('img',plate);target.src=photo(caseId,key);target.alt=label;
+ const target=$('img',plate),full=photo(caseId,key);
+ const previewImage=reader.open?$('figure [data-pic="'+pic+'"] img',page):$('.here [data-artwork="'+p.id+'-'+key+'"]');
+ target.alt=label;target.fetchPriority='high';target.decoding='async';
+ if(previewImage?.complete&&previewImage.naturalWidth>16&&previewImage.src!==full){
+  target.src=previewImage.src;
+  swap(target,full,'high');
+ }else{
+  targets.set(target,full);
+  target.src=full;
+ }
  $('#count').textContent=no(pic+1)+' / '+no(items.length)+'　 '+label;
  $('#view-note').innerHTML='<b>'+entry[0]+'</b>'+legend(caseId,entry);
  $('#view-note').scrollTop=0;
@@ -254,7 +363,7 @@ plate.addEventListener('touchend',e=>{
  if(Math.abs(dx)>45&&Math.abs(dx)>1.5*Math.abs(dy))showPhoto(pic+Math.sign(dx));
  start=null;
 },{passive:true});
-reader.addEventListener('close',()=>{if(!reader.open)remember(slug(index))});
+reader.addEventListener('close',()=>{if(!reader.open){figures?.disconnect();remember(slug(index))}});
 map.addEventListener('click',e=>{
  if(e.target!==map)return;
  const r=map.getBoundingClientRect();
