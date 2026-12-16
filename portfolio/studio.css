@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+body:not([data-stop]) .mast,.floor:has(.step-info:empty),.tools:has(.pass:empty){visibility:hidden}
 :root{--navy:#172047;--gold:#ffcf4a;--milk:#fff6d6;--pale:#fffbec;--ease:cubic-bezier(.16,.93,.24,1);--railgap:clamp(30px,4.4vh,50px);--gutter:max(4vw,24px);--round:"Arial Rounded MT Bold","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif}
 body,html{margin:0;padding:0;background:#101d4a;font:16px var(--round);-webkit-font-smoothing:antialiased;overflow:hidden;color:var(--navy);overscroll-behavior:none}
 h1,h2,h3,h4,p,figure,dialog,button{margin:0}

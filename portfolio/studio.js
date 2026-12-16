@@ -5,7 +5,8 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 
 const chosen=Array(6).fill(0),music=$('.music');
 let index=-1,caseId=-1,pic=0,items=[],audio,toastTimer,scrollLock=0,accum=0,lastWheel=0,changing=false;
-ride.innerHTML=home()+stops.map(scene).join('')+finale();
+ride.removeEventListener('click',earlyBoard);
+ride.insertAdjacentHTML('beforeend',(ride.firstElementChild?'':home())+stops.map(scene).join('')+finale());
 const slides=$$('.scene');
 // Start the selected scene first. Only warm one adjacent scene after its images decode.
 const posters=slides.map((s,i)=>{

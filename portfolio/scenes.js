@@ -59,6 +59,21 @@ function home(){
  <div class="boarding"><button data-go="1" class="primary" data-hint="出发">启程看作品 ${icon('arrow')}</button><button class="plain" data-go="7">直接聊聊 ${icon('arrow')}</button></div></div>
  </section>`;
 }
+// On a slow connection the controls can be pressed before the rest has arrived.
+function showDeparture(){
+ if(location.hash&&location.hash!=='#start')return;
+ const ride=$('#ride');
+ document.body.dataset.stop='0';
+ ride.innerHTML=home();
+ const first=ride.firstElementChild;
+ first.classList.add('here','arrived');
+ $('.sky',first).style.setProperty('--art','url("'+thumb('sky')+'")');
+ ride.addEventListener('click',earlyBoard);
+}
+function earlyBoard(e){
+ const button=e.target.closest('[data-go]');
+ if(button)location.hash=button.dataset.go==='7'?'about':'uni';
+}
 const groups=[
  ['生命科学','生物学与生物化学','植物与动物科学','临床医学'],
  ['社会科学','经济学与商学','社会科学总论'],
