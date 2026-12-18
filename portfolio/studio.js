@@ -11,7 +11,7 @@ const slides=$$('.scene');
 // Start the selected scene first. Only warm one adjacent scene after its images decode.
 const posters=slides.map((s,i)=>{
  const sky=$('.sky',s);
- sky.style.setProperty('--art','url("'+thumb(backdrop(i))+'")');
+ if(backdrop(i)!=='sky')sky.style.setProperty('--art','url("'+thumb(backdrop(i))+'")');
  return sky;
 });
 const transfers=new Map();
@@ -24,8 +24,10 @@ function fetchArt(src,priority){
  const image=new Image();
  image.decoding='async';image.fetchPriority=priority;
  const ready=new Promise(resolve=>{
-  image.onload=async()=>{try{await image.decode()}catch{} resolve(true)};
-  image.onerror=()=>resolve(false);
+  // A stalled edge connection must not leave the thumbnail on screen indefinitely.
+  const limit=setTimeout(()=>{image.removeAttribute('src');resolve(false)},12000);
+  image.onload=()=>{clearTimeout(limit);resolve(true)};
+  image.onerror=()=>{clearTimeout(limit);resolve(false)};
  }).finally(()=>transfers.delete(src));
  transfers.set(src,{image,ready});image.src=src;
  return ready;
@@ -39,9 +41,11 @@ function swap(node,src,priority,fallback){
   if(ok){
    if(node.tagName==='IMG'){
     node.src=src;
+    if(node.dataset.artwork==='train')node.closest('.scene').classList.add('illustrated');
     if(node.hasAttribute('data-detail'))node.classList.add('loaded');
    }else node.style.setProperty('--art','url("'+src+'")');
   }else if(fallback&&fallback!==src){
+   if(src.startsWith('data:image/avif'))legacyArt=true;
    return swap(node,fallback,priority);
   }else{
    targets.delete(node);
@@ -61,10 +65,12 @@ function artworkURL(key){
 function loadStation(n,priority='high'){
  const station=slides[n],sky=posters[n],bg=artURL(backdrop(n));
  const tasks=[];
- if(targets.get(sky)!==bg||transfers.has(bg))tasks.push(swap(sky,bg,priority));
+ if(targets.get(sky)!==bg||transfers.has(bg))tasks.push(swap(sky,bg,priority,webpURL(backdrop(n))));
  for(const im of $$('img[data-artwork]',station)){
   const key=im.dataset.artwork;
-  tasks.push(swap(im,artworkURL(key),priority,asset(key+'.webp')));
+  if(key==='conductor'&&inPage.train&&!inPage.conductor)continue;
+  const fallback=inPage[key]&&!legacyArt?webpURL(key):asset(key+'.webp');
+  tasks.push(swap(im,artworkURL(key),priority,fallback));
  }
  return Promise.all(tasks);
 }
@@ -75,7 +81,7 @@ function focusStation(n){
   if(index!==n||!slides[n+1]||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
   warmTimer=setTimeout(()=>{
    if(n===index&&!overlay()&&!document.hidden)loadStation(n+1,'low');
-  },550);
+  },240);
  });
 }
 window.addEventListener('online',()=>{if(index>=0)focusStation(index)});
@@ -182,6 +188,9 @@ function activate(n){
 // Award a star only at a snapped destination, never at the halfway threshold.
 let span=ride.getBoundingClientRect().height,goal=null,neighbor=null;
 function update(){
+ // On rotation the browser can re-snap and fire scroll before ResizeObserver.
+ // Wait for the new slide height instead of interpreting it as a different stop.
+ if(Math.abs(ride.clientHeight-span)>.9)return;
  const v=Math.max(0,Math.min(slides.length-1,ride.scrollTop/span)),n=Math.round(v);
  const settled=Math.abs(v-n)*span<1.1;
  // Start the incoming artwork when its edge appears. Reaching the midpoint
@@ -481,4 +490,25 @@ function route(){
 }
 route();
 window.addEventListener('hashchange',route);
+// Prime the first visit only from the browser's own HTTP cache. If disabled
+// or already evicted, keep the normal network path and skip this step.
+if(inPage.train&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+ window.addEventListener('load',()=>setTimeout(async()=>{
+  try{
+   const first=!navigator.serviceWorker.controller;
+   const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+   if(!first||location.search)return;
+   const store=await caches.open('tizzybi-express-v1');
+   const assets=performance.getEntriesByType('resource').map(e=>e.name)
+    .filter(s=>s.startsWith(reg.scope)&&/^assets\/[\w-]+\.(webp|avif)$/.test(s.slice(reg.scope.length)));
+   await Promise.allSettled([location.pathname,...new Set(assets)].map(async src=>{
+    const res=await fetch(src,{mode:'same-origin',cache:'only-if-cached'});
+    const page=src===location.pathname;
+    if(res.status===200&&!res.redirected&&res.headers.get('content-type')?.startsWith(page?'text/html':'image/')){
+     await store.put(page?reg.scope:src,res);
+    }
+   }));
+  }catch{} // Private browsing and disabled storage remain fully usable.
+ },1000),{once:true});
+}
 })();

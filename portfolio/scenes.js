@@ -7,7 +7,29 @@ const photo=(i,f)=>asset(projects[i].id+'-'+f+'.webp');
 const sizeMode=matchMedia('(max-aspect-ratio: 3/4)');
 const lightScreen=matchMedia('(max-width: 850px), (max-height: 530px)');
 const backdrop=n=>n===0||n===7?'sky':'stop'+n;
-const artURL=key=>asset(key+((key==='sky'||key.startsWith('stop')?sizeMode:lightScreen).matches?'-mobile':'-wide')+'.webp');
+const inPage={};
+let legacyArt=false;
+const webpURL=key=>asset(key+((key==='sky'||key.startsWith('stop')?sizeMode:lightScreen).matches?'-mobile':'-wide')+'.webp');
+function artURL(key){
+ if(legacyArt)return webpURL(key);
+ if(inPage[key])return inPage[key];
+ const fallback=webpURL(key);
+ return inPage.train&&key.startsWith('stop')?fallback.replace(/\.webp$/,'.avif'):fallback;
+}
+// Each block can paint as soon as the HTML stream reaches it. No second trip
+// to the host is required for either character. Older decoders use WebP.
+function receiveArt(key,url){
+ inPage[key]=url;
+ const im=document.querySelector('[data-artwork="'+key+'"]');
+ if(!im)return;
+ im.onerror=()=>{
+  im.onerror=null;
+  legacyArt=true;
+  im.src=webpURL(key);
+ };
+ im.onload=()=>im.closest('.scene').classList.add('illustrated');
+ im.src=artURL(key);
+}
 const thumb=key=>artPreview[key]||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 function img(i,f,use='card'){
  const key=projects[i].id+'-'+f, [w,h]=figureSizes[key];
@@ -67,7 +89,6 @@ function showDeparture(){
  ride.innerHTML=home();
  const first=ride.firstElementChild;
  first.classList.add('here','arrived');
- $('.sky',first).style.setProperty('--art','url("'+thumb('sky')+'")');
  ride.addEventListener('click',earlyBoard);
 }
 function earlyBoard(e){
